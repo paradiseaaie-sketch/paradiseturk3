@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParadiseTurk | بوابة الطلاب</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #f4f4f9; }
+        .bg-purple-paradise { background-color: #4B2C5E; }
+        .text-gold-paradise { color: #D4AF37; }
+        .btn-gold { background-color: #D4AF37; color: #4B2C5E; transition: 0.3s; }
+        .btn-gold:hover { background-color: #b8952d; transform: scale(1.05); }
+        .overlay { position: fixed; inset: 0; background: #4B2C5E; z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-overlay" class="overlay">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md text-center mx-4">
+            <div class="text-5xl mb-4">👑</div>
+            <h2 class="text-2xl font-bold text-purple-paradise mb-2">بوابة طلاب ParadiseTurk</h2>
+            <p class="text-gray-600 mb-6">الرجاء إدخال البريد الإلكتروني المسجل للدخول</p>
+            
+            <input type="email" id="user-email" placeholder="example@gmail.com" 
+                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg mb-4 text-center focus:border-purple-paradise outline-none">
+            
+            <button onclick="verifyAccess()" id="login-btn" class="w-full btn-gold py-3 rounded-lg font-bold text-lg">
+                دخول الطالب
+            </button>
+            
+            <p id="auth-msg" class="text-red-500 mt-4 font-bold hidden"></p>
+        </div>
+    </div>
+
+    <div id="main-site-content" class="hidden">
+        <nav class="bg-purple-paradise p-4 text-white flex justify-between items-center">
+            <h1 class="text-xl font-bold text-gold-paradise">ParadiseTurk Premium</h1>
+            <button onclick="logout()" class="text-sm bg-red-700 px-3 py-1 rounded">خروج</button>
+        </nav>
+
+        <div class="container mx-auto p-6">
+            <header class="text-center my-10">
+                <h2 class="text-3xl font-bold text-purple-paradise">أهلاً بكِ مجدداً في رحلة التعلم!</h2>
+                <p class="text-gray-600 mt-2">اختاري التصنيف الذي تودين مراجعته اليوم</p>
+            </header>
+
+            <div id="categories-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // الرابط الخاص بكِ الذي زودتني به
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyt8Bx9uNuL0aplfRfUma4a2-FFzZOX9a7J3kDBZdsSSK1vF3S51FRS9bCXFmTJkwM5/exec";
+
+        // التحقق عند تحميل الصفحة
+        window.onload = function() {
+            if (localStorage.getItem('paradise_access_granted') === 'true') {
+                showSite();
+            }
+        };
+
+        async function verifyAccess() {
+            const emailInput = document.getElementById('user-email').value.trim().toLowerCase();
+            const btn = document.getElementById('login-btn');
+            const msg = document.getElementById('auth-msg');
+
+            if(!emailInput) {
+                alert("لطفاً، أدخلي الإيميل أولاً");
+                return;
+            }
+
+            btn.innerText = "جاري التحقق من البوابة...";
+            btn.disabled = true;
+            msg.classList.add('hidden');
+
+            try {
+                // إضافة timestamp لمنع تخزين الرد القديم (Cache)
+                const finalUrl = `${SCRIPT_URL}?email=${encodeURIComponent(emailInput)}&t=${new Date().getTime()}`;
+                const response = await fetch(finalUrl);
+                const result = await response.json();
+
+                if (result.status === "success") {
+                    localStorage.setItem('paradise_access_granted', 'true');
+                    showSite();
+                } else {
+                    msg.innerText = "عذراً، هذا الإيميل غير مسجل. تأكدي من إيميل الاشتراك.";
+                    msg.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                msg.innerText = "حدث خطأ في الاتصال. تأكدي من إعدادات النشر في جوجل.";
+                msg.classList.remove('hidden');
+            } finally {
+                btn.innerText = "دخول الطالب";
+                btn.disabled = false;
+            }
+        }
+
+        function showSite() {
+            document.getElementById('auth-overlay').classList.add('hidden');
+            document.getElementById('main-site-content').classList.remove('hidden');
+            renderCategories();
+        }
+
+        function logout() {
+            localStorage.removeItem('paradise_access_granted');
+            location.reload();
+        }
+
+        // عينة من التصنيفات (يمكنك تعديلها لاحقاً)
+        function renderCategories() {
+            const categories = [
+                { title: "المطعم والمقهى", icon: "☕", count: "30 كلمة" },
+                { title: "في المطار", icon: "✈️", count: "25 كلمة" },
+                { title: "التسوق", icon: "🛍️", count: "40 كلمة" }
+            ];
+            
+            const grid = document.getElementById('categories-grid');
+            grid.innerHTML = categories.map(cat => `
+                <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-gold-paradise hover:shadow-2xl cursor-pointer">
+                    <div class="text-4xl mb-3">${cat.icon}</div>
+                    <h3 class="text-xl font-bold text-purple-paradise">${cat.title}</h3>
+                    <p class="text-gray-500">${cat.count}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
